@@ -39,9 +39,13 @@ jobs:
       matrix:
         include:
           - os: macos-latest
-            name: macos
+            name: macos-arm64
             platform: mac
-            extra_args: --universal
+            extra_args: --arm64
+          - os: macos-15-intel
+            name: macos-x64
+            platform: mac
+            extra_args: --x64
           - os: windows-latest
             name: windows
             platform: win

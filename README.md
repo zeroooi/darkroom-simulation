@@ -21,7 +21,7 @@
 
 | 系统 | 下载文件 | 安装或运行 |
 | --- | --- | --- |
-| macOS | `Darkroom Controller*.dmg` 或 `.zip`（Universal，支持 Apple Silicon 和 Intel） | 打开 DMG，将应用拖入 Applications 后启动。未签名版本首次启动时，在 Finder 中按住 Control 点击应用并选择“打开”。 |
+| macOS | `Darkroom Controller*.dmg` 或 `.zip`（Apple Silicon 下载 arm64，Intel 下载 x64） | 打开 DMG，将应用拖入 Applications 后启动。未签名版本首次启动时，在 Finder 中按住 Control 点击应用并选择“打开”。 |
 | Windows | `Darkroom Controller Setup*.exe` 或 portable `.exe` | 双击安装包并启动“Darkroom Controller”。Windows 可能提示未签名发布者，选择仍要运行。 |
 | Linux | `Darkroom Controller*.AppImage` 或 `.deb` | 双击 AppImage；若桌面环境未允许执行，可在文件属性中启用“允许作为程序执行”。Debian/Ubuntu 用户也可双击 `.deb` 安装。 |
 
