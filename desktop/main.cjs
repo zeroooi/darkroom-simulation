@@ -117,6 +117,13 @@ function createWindow() {
     if (target.startsWith('http://') || target.startsWith('https://')) shell.openExternal(target);
     return { action: 'deny' };
   });
+  // Keep the responsive layout at CSS zoom 100%. Electron can persist a
+  // previous per-origin zoom level between packaged app updates, which makes
+  // a wide window look like a narrow mobile layout.
+  window.webContents.on('did-finish-load', () => {
+    window.webContents.setZoomFactor(1);
+    window.webContents.setZoomLevel(0);
+  });
   window.on('closed', () => { if (mainWindow === window) mainWindow = null; });
   mainWindow = window;
   return window;
