@@ -33,6 +33,8 @@ const streamActionInFlight = ref(false);
 const videoSettingsOpen = ref(false);
 const toastMessage = ref('');
 const clock = ref(new Date().toLocaleTimeString('zh-CN', { hour12: false }));
+const presetDialogOpen = ref(false);
+const presetNameDraft = ref('');
 const previewFrame = ref(null);
 const previewVideo = ref(null);
 const sampleCanvas = ref(null);
@@ -573,9 +575,17 @@ function deviceDetail() {
 }
 
 async function addPreset() {
+  presetNameDraft.value = nextDefaultPresetName(presets.value);
+  presetDialogOpen.value = true;
+  await nextTick();
+  document.querySelector('.preset-dialog-input')?.focus();
+  document.querySelector('.preset-dialog-input')?.select();
+}
+
+async function confirmAddPreset() {
   const defaultName = nextDefaultPresetName(presets.value);
-  const requested = window.prompt('为当前参数设置预设名称', defaultName);
-  if (requested === null) return;
+  const requested = presetNameDraft.value;
+  presetDialogOpen.value = false;
   try {
     await api('/api/presets', { method: 'POST', body: JSON.stringify({ name: requested.trim() || defaultName, config: { ...config } }) });
     showToast('当前参数已保存为预设');
@@ -864,4 +874,13 @@ onBeforeUnmount(() => {
     <footer class="page-footer"><span>DARKROOM SIMULATION <span class="footer-sep">/</span> LOCAL CONTROL</span><span>COLOR CHANNELS · YELLOW / MAGENTA / CYAN</span></footer>
   </main>
   <div class="toast" :class="{ visible: !!toastMessage }" role="status">{{ toastMessage }}</div>
+  <div v-if="presetDialogOpen" class="preset-dialog-backdrop" role="presentation" @click.self="presetDialogOpen = false">
+    <section class="preset-dialog" role="dialog" aria-modal="true" aria-labelledby="presetDialogTitle">
+      <span class="kicker">LIGHT PRESET</span>
+      <h2 id="presetDialogTitle">保存当前光源参数</h2>
+      <p>为当前亮度和 Y/M/C 参数设置一个名称。</p>
+      <input v-model="presetNameDraft" class="preset-dialog-input" type="text" maxlength="80" aria-label="预设名称" @keydown.enter.prevent="confirmAddPreset" @keydown.escape="presetDialogOpen = false">
+      <div class="preset-dialog-actions"><button type="button" class="preset-dialog-cancel" @click="presetDialogOpen = false">取消</button><button type="button" class="preset-dialog-confirm" @click="confirmAddPreset">保存预设</button></div>
+    </section>
+  </div>
 </template>

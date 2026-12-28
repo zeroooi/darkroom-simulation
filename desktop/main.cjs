@@ -103,6 +103,10 @@ function createWindow() {
     minHeight: 680,
     backgroundColor: '#101212',
     title: 'Darkroom Controller',
+    ...(process.platform === 'darwin' ? {
+      titleBarStyle: 'hiddenInset',
+      trafficLightPosition: { x: 20, y: 18 },
+    } : {}),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
