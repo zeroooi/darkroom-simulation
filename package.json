@@ -31,6 +31,7 @@
     },
     "files": [
       "desktop/main.cjs",
+      "LICENSE",
       "control/server.js",
       "control/public/**/*",
       "!control/data/**",
@@ -48,5 +49,6 @@
       "maintainer": "Darkroom Simulation Maintainers <noreply@github.com>",
       "target": ["AppImage", "deb"]
     }
-  }
+  },
+  "license": "SEE LICENSE IN LICENSE"
 }

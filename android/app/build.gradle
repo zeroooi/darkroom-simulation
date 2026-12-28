@@ -14,3 +14,16 @@ android {
         versionName '1.0.1'
     }
 }
+
+def generatedLicenseAssets = layout.buildDirectory.dir('generated/projectLicenseAssets').get().asFile
+
+android.sourceSets.main.assets.srcDir(generatedLicenseAssets)
+
+tasks.register('copyProjectLicense', Copy) {
+    from(rootProject.projectDir.parentFile.toPath().resolve('LICENSE').toFile())
+    into(generatedLicenseAssets)
+}
+
+tasks.named('preBuild').configure {
+    dependsOn('copyProjectLicense')
+}
