@@ -115,7 +115,7 @@ npm run dist -- --linux
 GitHub Actions 配置位于 `.github/workflows/`。
 
 - 每次向 `main`/`master` 推送和创建 Pull Request 时，CI 运行 Node 测试，构建 Linux 桌面包和 Android debug APK，并上传短期构建产物供检查。
-- 创建版本标签会构建 macOS DMG/ZIP、Windows 安装程序/便携版、Linux AppImage/DEB 和 Android APK，然后自动创建 GitHub Release 并附加全部文件。
+- 创建版本标签后，桌面包依次构建 macOS Apple Silicon、macOS Intel、Windows 和 Linux。Android APK 与 Apple Silicon 构建并行进行。成功产物会上传到 GitHub Release。如果 Linux 构建失败或被取消，其余平台仍会发布。
 
 发布一个版本的步骤：
 
