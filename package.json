@@ -1,6 +1,6 @@
 {
   "name": "darkroom-simulation-desktop",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Desktop app packaging for the Darkroom Simulation controller",
   "main": "desktop/main.cjs",
@@ -70,8 +70,14 @@
       ]
     },
     "extraResources": [
-      { "from": "frontend/dist", "to": "frontend-dist" },
-      { "from": "backend/dist", "to": "backend" }
+      {
+        "from": "frontend/dist",
+        "to": "frontend-dist"
+      },
+      {
+        "from": "backend/dist",
+        "to": "backend"
+      }
     ]
   },
   "license": "SEE LICENSE IN LICENSE",
