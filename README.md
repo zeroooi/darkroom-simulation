@@ -44,27 +44,29 @@
 
 ### 环境
 
-- Node.js 22 或更新版本，用于桌面壳和控制端测试。
+- Node.js 22 或更新版本，用于 Electron、Vue、Vite 和前端测试。
+- Python 3.10 或更新版本，用于 FastAPI 服务和后端测试。
 - JDK 17 或更新版本、Android SDK Platform 36，用于 Android 构建。
-- npm 用于安装 Electron 桌面构建依赖。
+- npm 和 pip 用于安装桌面端构建依赖。
 
 ### 启动电脑控制端
 
-作为浏览器服务开发时，直接运行：
-
-```sh
-cd control
-node server.js
-```
-
-然后访问 `http://127.0.0.1:8765`。若要调试 Electron 桌面窗口：
+安装依赖并启动 Vue 开发服务器、Electron 窗口和 FastAPI 服务：
 
 ```sh
 npm ci
-npm start
+python3 -m venv backend/.venv
+backend/.venv/bin/pip install -r backend/requirements-dev.txt
+npm run dev
 ```
 
-服务数据保存在系统用户数据目录中的 `state.json`。开发服务可通过 `PORT` 和 `DISCOVERY_PORT` 环境变量修改 TCP 与 UDP 端口。
+开发页面运行在 `http://127.0.0.1:5173`，FastAPI 运行在 `http://127.0.0.1:8765`。Android 继续使用 8765 上的 `/api/state`、`/api/heartbeat`、`/api/events` 和 UDP 8766 自动发现协议。若只需要检查前端构建：
+
+```sh
+npm run frontend:build
+```
+
+服务数据保存在系统用户数据目录中的 `state.json`。FastAPI 开发服务可通过 `PORT`、`HOST` 和 `DISCOVERY_PORT` 环境变量修改监听参数。
 
 ### Android 开发和安装
 
@@ -86,15 +88,19 @@ APK 输出到 `android/app/build/outputs/apk/debug/app-debug.apk`。连接已开
 ```sh
 npm ci
 npm test
+python3 -m pip install -r backend/requirements-dev.txt
+python3 -m pytest backend/tests -q
 cd android && ./gradlew testDebugUnitTest
 ```
 
-`npm test` 会运行电脑控制端的 Node.js 单元测试。本仓库只包含 Android 和电脑控制端，EOS bridge 作为可选外部服务维护。
+`npm test` 会运行旧控制端协议回归测试和 Vue 3 的离线单元测试。后端测试使用 FastAPI TestClient，不需要 Android 或相机设备。本次重构的控制端源代码位于 `frontend/`，FastAPI 源代码位于 `backend/`。旧的 `control/` 目录保留为协议回归样本，不参与 Electron 发布包。
 
 ### 桌面包本地构建
 
 ```sh
 npm ci
+npm run frontend:build
+npm run backend:build
 npm run dist -- --mac
 npm run dist -- --win
 npm run dist -- --linux

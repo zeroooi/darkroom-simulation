@@ -8,3 +8,8 @@ control/data/*.json
 node_modules/
 release-build/
 dist/
+backend/.venv/
+backend/build/
+backend/dist/
+__pycache__/
+*.py[cod]
