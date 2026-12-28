@@ -1,6 +1,6 @@
 {
   "name": "darkroom-simulation-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Desktop app packaging for the Darkroom Simulation controller",
   "main": "desktop/main.cjs",
