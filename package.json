@@ -5,14 +5,24 @@
   "description": "Desktop app packaging for the Darkroom Simulation controller",
   "main": "desktop/main.cjs",
   "scripts": {
+    "dev": "concurrently -k \"vite --host 127.0.0.1 --port 5173\" \"electron .\"",
     "start": "electron .",
+    "frontend:build": "vite build",
+    "backend:build": "node scripts/build-backend.cjs",
+    "test:frontend": "vitest run",
     "test:control": "node --test control/test/*.test.cjs",
-    "test": "npm run test:control",
-    "dist": "electron-builder --publish never"
+    "test": "npm run test:control && npm run test:frontend",
+    "backend:test": "node scripts/test-backend.cjs",
+    "dist": "npm run frontend:build && npm run backend:build && electron-builder --publish never"
   },
   "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.4",
+    "concurrently": "^9.2.5",
     "electron": "^45.8.2",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "jsdom": "^26.1.0",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
   },
   "overrides": {
     "minimatch": "^11.0.28",
@@ -25,30 +35,45 @@
   "build": {
     "appId": "org.darkroomsimulation.controller",
     "productName": "Darkroom Controller",
+    "electronDownload": {
+      "mirror": "https://github.com/electron/electron/releases/download/"
+    },
     "asar": true,
     "directories": {
       "output": "release-build"
     },
     "files": [
       "desktop/main.cjs",
-      "LICENSE",
-      "control/server.js",
-      "control/public/**/*",
-      "!control/data/**",
-      "!control/test/**"
+      "LICENSE"
     ],
     "mac": {
       "category": "public.app-category.utilities",
-      "target": ["dmg", "zip"]
+      "target": [
+        "dmg",
+        "zip"
+      ]
     },
     "win": {
-      "target": ["nsis", "portable"]
+      "target": [
+        "nsis",
+        "portable"
+      ]
     },
     "linux": {
       "category": "Utility",
       "maintainer": "Darkroom Simulation Maintainers <noreply@github.com>",
-      "target": ["AppImage", "deb"]
-    }
+      "target": [
+        "AppImage",
+        "deb"
+      ]
+    },
+    "extraResources": [
+      { "from": "frontend/dist", "to": "frontend-dist" },
+      { "from": "backend/dist", "to": "backend" }
+    ]
   },
-  "license": "SEE LICENSE IN LICENSE"
+  "license": "SEE LICENSE IN LICENSE",
+  "dependencies": {
+    "vue": "^3.5.48"
+  }
 }

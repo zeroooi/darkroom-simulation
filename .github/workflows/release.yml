@@ -58,6 +58,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --registry=https://registry.npmjs.org/
+      - name: Set up Python backend
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -r backend/requirements-dev.txt
       - name: Package desktop app
         run: npm run dist -- --${{ matrix.platform }} ${{ matrix.extra_args }}
       - uses: actions/upload-artifact@v4
