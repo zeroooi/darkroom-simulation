@@ -45,6 +45,7 @@
     },
     "linux": {
       "category": "Utility",
+      "maintainer": "Darkroom Simulation Maintainers <noreply@github.com>",
       "target": ["AppImage", "deb"]
     }
   }
