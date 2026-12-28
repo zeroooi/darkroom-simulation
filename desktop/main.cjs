@@ -107,7 +107,10 @@ function createWindow() {
     title: 'Darkroom Controller',
     ...(process.platform === 'darwin' ? {
       titleBarStyle: 'hiddenInset',
-      trafficLightPosition: { x: 20, y: 37 },
+      // Keep the close button's center equally inset from the left and top
+      // window edges. Electron positions the traffic-light group from this
+      // point, and the native buttons remain on one shared horizontal line.
+      trafficLightPosition: { x: 20, y: 20 },
     } : {}),
     webPreferences: {
       contextIsolation: true,
