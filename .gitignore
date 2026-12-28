@@ -1,0 +1,10 @@
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+control/data/*.json
+.runtime/
+.DS_Store
+node_modules/
+release-build/
+dist/

@@ -1,0 +1,51 @@
+{
+  "name": "darkroom-simulation-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Desktop app packaging for the Darkroom Simulation controller",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test:control": "node --test control/test/*.test.cjs",
+    "test": "npm run test:control",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.0.12"
+  },
+  "overrides": {
+    "minimatch": "^11.0.28",
+    "semver": "^7.8.6",
+    "tar": "^8.2.3"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "build": {
+    "appId": "org.darkroomsimulation.controller",
+    "productName": "Darkroom Controller",
+    "asar": true,
+    "directories": {
+      "output": "release-build"
+    },
+    "files": [
+      "desktop/main.cjs",
+      "control/server.js",
+      "control/public/**/*",
+      "!control/data/**",
+      "!control/test/**"
+    ],
+    "mac": {
+      "category": "public.app-category.utilities",
+      "target": ["dmg", "zip"]
+    },
+    "win": {
+      "target": ["nsis", "portable"]
+    },
+    "linux": {
+      "category": "Utility",
+      "target": ["AppImage", "deb"]
+    }
+  }
+}

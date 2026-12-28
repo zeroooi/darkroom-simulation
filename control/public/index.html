@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101212">
+  <title>暗房 · 灯光控制台</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">D<span>•</span></div><div><div class="eyebrow">DARKROOM / TEST RIG</div><h1>灯光控制台</h1></div></div>
+      <div class="session"><span class="live-dot"></span><span>本机控制会话</span><span class="session-divider"></span><span id="clock">--:--:--</span></div>
+    </header>
+
+    <section class="workspace">
+      <div class="left-column">
+        <section class="panel-section device-panel" aria-labelledby="devicePanelTitle">
+          <div class="panel-heading">
+            <div><span class="kicker">01 / ANDROID</span><h2 id="devicePanelTitle">设备连接与显示输出</h2></div>
+            <span class="panel-note">实时心跳 · CMY 合成</span>
+          </div>
+          <div class="android-panel-content">
+            <div class="device-status-card device-status offline" id="deviceStatus">
+              <span class="status-light"></span>
+              <div><strong id="deviceLabel">Android 未连接</strong><small id="deviceDetail">等待设备心跳</small></div>
+              <span class="device-card-caption">ANDROID DISPLAY</span>
+            </div>
+            <section class="output-panel" aria-label="Android 当前显示颜色">
+              <div class="output-panel-heading"><div><span class="kicker">ANDROID OUTPUT / RGB</span><h3>当前显示颜色</h3></div><span class="output-status"><i></i>LIVE</span></div>
+              <div class="output-content">
+                <div class="output-color-summary"><div class="output-swatch" id="outputSwatch"></div><div><small>CMY 合成色</small><strong id="outputHex">#FFFFFF</strong><span id="outputRgb">R 255　G 255　B 255</span></div></div>
+                <canvas class="waveform" id="outputWaveform" aria-label="Android 输出 RGB 波形"></canvas>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <details class="panel-section preview-panel" id="previewSection">
+          <summary class="panel-heading preview-summary">
+            <div class="preview-heading-copy"><span class="kicker">02 / MONITOR</span><h2>实时画面与取样</h2></div>
+            <span class="source-pill" id="videoSourceBadge"><i></i> EOS OFFLINE</span>
+            <span class="summary-state" id="previewSectionState">检查相机服务…</span>
+            <span class="summary-chevron" aria-hidden="true"></span>
+          </summary>
+          <div class="preview-panel-content">
+            <div class="preview-toolbar" aria-label="实时画面控制">
+              <button class="video-source-settings-button" id="videoSourceSettingsButton" type="button">连接地址</button>
+              <button class="video-live-toggle" id="videoLiveToggle" type="button" disabled>检查接口…</button>
+              <button class="sample-region-button" id="sampleRegionButton" type="button">添加采样区域</button>
+            </div>
+            <div class="video-source-settings" id="videoSourceSettings" hidden>
+              <label for="videoSourceAddress">EOS bridge 地址</label>
+              <input id="videoSourceAddress" type="url" inputmode="url" spellcheck="false" placeholder="http://127.0.0.1:8787">
+              <button id="saveVideoSource" type="button">保存并连接</button>
+              <span id="videoConnectionStatus">使用已保存地址</span>
+            </div>
+            <div class="preview-frame">
+              <img id="videoSource" class="video-source" crossorigin="anonymous" alt="EOS 700D MJPEG 实时画面">
+              <div class="frame-grid"></div>
+              <div class="preview-center">
+                <div class="aperture"><span></span></div>
+                <p class="empty-title" id="previewEmptyTitle">等待视频源</p>
+                <p class="empty-caption" id="previewEmptyCaption">实时预览画面将在这里显示</p>
+              </div>
+              <div class="frame-corner corner-tl"></div><div class="frame-corner corner-tr"></div><div class="frame-corner corner-bl"></div><div class="frame-corner corner-br"></div>
+              <div class="frame-meta"><span>PREVIEW / 00</span><span>NO SIGNAL</span></div>
+              <div class="sampling-rectangle" id="samplingRectangle" aria-hidden="true"></div>
+            </div>
+            <canvas id="sampleSource" class="sample-source" aria-hidden="true"></canvas>
+            <section class="sample-panel" aria-label="预览采样区域颜色">
+              <div class="sample-panel-heading"><div><span class="kicker">PREVIEW SAMPLE / RGB</span><h3>选区实时取样</h3></div><span id="sampleStatus" class="sample-status">未选择区域</span></div>
+              <div class="sample-content">
+                <div class="sample-color-summary"><div class="sample-swatch" id="sampleSwatch"></div><div><small>取样色值</small><strong id="sampleHex">—</strong><span id="sampleRgb">R —　G —　B —</span></div></div>
+                <canvas class="waveform" id="sampleWaveform" aria-label="选区 RGB 波形"></canvas>
+              </div>
+              <p class="sample-caption" id="sampleCaption">自动对齐需要开启实时画面并选择采样区域。当前未接入视频流，取样值来自预览底色。</p>
+              <p class="auto-align-status" id="autoAlignStatus" aria-live="polite">自动对齐只使用真实视频画面，不会修改已保存的预设。</p>
+            </section>
+            <div class="preview-footer"><span><span class="footer-led"></span>MONITOR STATUS</span><span id="previewFrameMeta">等待相机服务</span></div>
+          </div>
+        </details>
+      </div>
+
+      <div class="right-column">
+        <section class="panel-section lighting-panel" aria-labelledby="lightingTitle">
+          <div class="panel-heading">
+            <div><span class="kicker">03 / EMISSION</span><h2 id="lightingTitle">光源参数</h2></div>
+            <span class="range-hint">0 — 100%</span>
+          </div>
+          <div id="controls" class="controls"></div>
+          <div class="lighting-alignment-action">
+            <button class="auto-align-button" id="autoAlignButton" type="button" disabled>自动对齐光源</button>
+          </div>
+          <div class="keyboard-guide" aria-label="键盘快捷键">
+            <span class="guide-prefix">快捷键</span>
+            <span><kbd>Q</kbd>/<kbd>A</kbd> 黄色 · <kbd>W</kbd>/<kbd>S</kbd> 品红 · <kbd>E</kbd>/<kbd>D</kbd> 青色 · <kbd>R</kbd>/<kbd>F</kbd> 亮度</span>
+            <span class="shift-note"><kbd>Shift</kbd> + 按键 = 5</span>
+          </div>
+        </section>
+
+        <section class="panel-section presets-panel">
+          <div class="presets-heading"><div><span class="kicker">04 / LIBRARY</span><h2>光源预设 <span id="presetCount">0</span></h2></div><button class="add-button" id="addPreset"><span>＋</span> 添加预设</button></div>
+          <div id="presets" class="presets-list"></div>
+          <div id="noPresets" class="no-presets">还没有保存的预设方案</div>
+        </section>
+      </div>
+    </section>
+
+    <footer class="page-footer"><span>DARKROOM SIMULATION <span class="footer-sep">/</span> LOCAL CONTROL</span><span>COLOR CHANNELS · YELLOW / MAGENTA / CYAN</span></footer>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/alignment-core.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
