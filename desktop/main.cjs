@@ -3,6 +3,7 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
+const { watchUsbReverse } = require('./adb-reverse.cjs');
 
 const singleInstance = app.requestSingleInstanceLock();
 if (!singleInstance) app.quit();
@@ -15,6 +16,7 @@ const projectRoot = path.resolve(__dirname, '..');
 let backendProcess = null;
 let mainWindow = null;
 let quitting = false;
+let stopWatchingUsb = null;
 
 function requestJson(target, timeoutMs = 700) {
   return new Promise((resolve, reject) => {
@@ -105,24 +107,18 @@ function createWindow() {
     title: 'Darkroom Controller',
     ...(process.platform === 'darwin' ? {
       titleBarStyle: 'hiddenInset',
-      trafficLightPosition: { x: 20, y: 18 },
+      trafficLightPosition: { x: 20, y: 37 },
     } : {}),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      preload: path.join(__dirname, 'window-preload.cjs'),
     },
   });
   window.webContents.setWindowOpenHandler(({ url: target }) => {
     if (target.startsWith('http://') || target.startsWith('https://')) shell.openExternal(target);
     return { action: 'deny' };
-  });
-  // Keep the responsive layout at CSS zoom 100%. Electron can persist a
-  // previous per-origin zoom level between packaged app updates, which makes
-  // a wide window look like a narrow mobile layout.
-  window.webContents.on('did-finish-load', () => {
-    window.webContents.setZoomFactor(1);
-    window.webContents.setZoomLevel(0);
   });
   window.on('closed', () => { if (mainWindow === window) mainWindow = null; });
   mainWindow = window;
@@ -139,6 +135,8 @@ if (singleInstance) {
       if (response.body.ok !== true) throw new Error('FastAPI health check failed');
       if (!app.isPackaged) await waitForEndpoint(frontendUrl, result => result.status === 200);
       await window.loadURL(app.isPackaged ? url : frontendUrl);
+      // The installed Android app first probes its own TCP 8765 over ADB.
+      if (port === 8765 && !quitting) stopWatchingUsb = watchUsbReverse(port);
     } catch (error) {
       showStartupFailure(error);
     }
@@ -152,6 +150,7 @@ if (singleInstance) {
 
   app.on('before-quit', () => {
     quitting = true;
+    stopWatchingUsb?.();
     stopBackend();
   });
 

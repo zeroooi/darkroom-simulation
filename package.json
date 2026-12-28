@@ -11,7 +11,7 @@
     "backend:build": "node scripts/build-backend.cjs",
     "test:frontend": "vitest run",
     "test:control": "node --test control/test/*.test.cjs",
-    "test": "npm run test:control && npm run test:frontend",
+    "test": "npm run test:control && npm run test:frontend && node --test desktop/test/*.test.cjs",
     "backend:test": "node scripts/test-backend.cjs",
     "dist": "npm run frontend:build && npm run backend:build && electron-builder --publish never"
   },
@@ -44,6 +44,8 @@
     },
     "files": [
       "desktop/main.cjs",
+      "desktop/adb-reverse.cjs",
+      "desktop/window-preload.cjs",
       "LICENSE"
     ],
     "mac": {

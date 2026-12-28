@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { correctFilters, deriveFilters, isAligned, isBetterCandidate, medianRgb } from './alignment.js';
+import { getMonitorMode, MONITOR_LABELS } from './monitor.js';
 import {
   CHANNELS, DEFAULT_CONFIG, KEY_ADJUSTMENTS, ROTATION_DIGIT_TARGETS,
   channelForRotation, clampValue, composeOutputRgb, nextDefaultPresetName,
@@ -16,7 +17,8 @@ const videoSource = ref({ baseUrl: 'http://127.0.0.1:8787' });
 const videoAddress = ref(videoSource.value.baseUrl);
 const videoStatus = reactive({ connected: false, streaming: false, streamWanted: false });
 const videoCapabilities = reactive({ streamStart: false, streamStop: false });
-const connectionText = ref('等待检查 EOS bridge');
+const videoMessage = ref('');
+const previewImageReady = ref(false);
 const previewOpen = ref(false);
 const previewTouched = ref(false);
 const previewInitialized = ref(false);
@@ -25,7 +27,6 @@ const selectedRegion = ref(null);
 const regionStart = ref(null);
 const sample = reactive({ rgb: { r: 24, g: 26, b: 25 }, fromVideo: false, timestamp: 0, traces: null });
 const sampleStatus = ref('未选择区域');
-const sampleCaption = ref('开启实时画面并选择区域后，每 0.2 秒在后台计算取样色值与 RGB 波形。');
 const sampleHistory = [];
 const alignmentStatus = ref('自动对齐只使用实时视频取样，不会修改已保存的预设。');
 const alignmentInProgress = ref(false);
@@ -45,13 +46,6 @@ const knobElements = new Map();
 const outputRgb = computed(() => composeOutputRgb(config));
 const outputHex = computed(() => rgbHex(outputRgb.value));
 const sampleHex = computed(() => rgbHex(sample.rgb));
-const hasVideoFrames = computed(() => {
-  const frames = Number(videoStatus.framesThisStream);
-  const total = Number(videoStatus.frameCount);
-  if (Number.isFinite(frames)) return frames > 0;
-  if (Number.isFinite(total)) return total > 0;
-  return !!videoStatus.lastFrameAt;
-});
 const streamWanted = computed(() => typeof videoStatus.streamWanted === 'boolean' ? videoStatus.streamWanted : !!videoStatus.streaming);
 const streamAction = computed(() => streamWanted.value ? 'stop' : 'start');
 const streamAvailable = computed(() => streamAction.value === 'start' ? videoCapabilities.streamStart : videoCapabilities.streamStop);
@@ -60,20 +54,24 @@ const videoButtonLabel = computed(() => streamActionInFlight.value
   : !videoStatus.connected ? 'EOS 未连接'
     : !streamAvailable.value ? '实时画面接口不可用'
       : streamWanted.value ? '关闭实时画面' : '开启实时画面');
-const videoSummary = computed(() => !videoStatus.connected
-  ? '相机服务未连接'
-  : streamWanted.value
-    ? (videoStatus.streamStarting || videoStatus.streamRetryScheduled
-      ? '实时取景请求中 · 等待相机帧'
-      : videoStatus.streaming && hasVideoFrames.value ? '实时画面运行中' : '实时取景已启动 · 等待相机帧')
-    : '服务在线 · 当前无画面');
+const monitorMode = computed(() => getMonitorMode(videoStatus, previewImageReady.value));
+const monitor = computed(() => MONITOR_LABELS[monitorMode.value]);
+const previewCaption = computed(() => {
+  if (monitorMode.value === 'waiting') return videoStatus.lastError || 'EOS bridge 在线，收到第一帧后将在此显示';
+  if (monitorMode.value === 'stopped') return '可以从上方开启实时画面';
+  return '可通过“连接地址”检查 EOS bridge 设置';
+});
+const connectionText = computed(() => videoMessage.value || monitor.value.note);
+const sampleCaption = computed(() => monitorMode.value === 'live'
+  ? '每 0.2 秒在后台计算选区色值与 RGB 波形。'
+  : '收到实时画面后即可取样。');
 const autoAlignReason = computed(() => {
   if (alignmentInProgress.value) return '正在自动对齐';
   if (!previewOpen.value) return '请先展开实时画面';
   if (selectionMode.value) return '请先完成采样区域选择';
   if (!selectedRegion.value) return '请先添加采样区域';
   if (!device.value.connected) return '请先连接 Android 设备';
-  if (!videoStatus.streaming || !previewVideo.value?.complete || !previewVideo.value?.naturalWidth) return '请先开启并等待真实视频画面';
+  if (monitorMode.value !== 'live') return '请先开启并等待真实视频画面';
   if (!sample.fromVideo || performance.now() - sample.timestamp > 1400) return '正在等待新鲜的视频采样';
   return '';
 });
@@ -128,8 +126,7 @@ function applyState(state) {
       videoSource.value = { baseUrl: next };
       videoAddress.value = next;
       videoCapabilitiesFor = '';
-      videoStatus.connected = false;
-      videoStatus.streaming = false;
+      applyVideoStatus({ connected: false, streaming: false });
       void refreshVideoStatus({ autoStart: true });
     }
   }
@@ -299,29 +296,25 @@ async function inspectVideoCapabilities(statusBody) {
 }
 
 function applyVideoStatus(nextStatus) {
-  Object.assign(videoStatus, nextStatus, {
-    connected: !!nextStatus.connected,
-    streaming: !!nextStatus.streaming,
+  Object.assign(videoStatus, {
+    connected: false, streaming: false, streamWanted: undefined,
+    streamStarting: false, streamRetryScheduled: false, lastError: '',
+    ...nextStatus,
   });
-  if (videoStatus.streaming) {
+  const image = previewVideo.value;
+  if (!image) return;
+  if (videoStatus.connected && videoStatus.streaming) {
     const streamUrl = videoEndpoint('/stream.mjpg');
-    if (!previewVideo.value?.dataset.streamUrl?.startsWith(streamUrl)) {
-      const image = previewVideo.value;
-      if (image) {
-        image.crossOrigin = 'anonymous';
-        image.dataset.streamUrl = `${streamUrl}?ts=${Date.now()}`;
-        image.src = image.dataset.streamUrl;
-      }
+    if (image.dataset.streamUrl !== streamUrl) {
+      previewImageReady.value = false;
+      image.dataset.streamUrl = streamUrl;
+      image.src = `${streamUrl}?ts=${Date.now()}`;
     }
-    previewVideo.value?.classList.toggle('active', hasVideoFrames.value);
-  } else if (previewVideo.value) {
-    previewVideo.value.removeAttribute('src');
-    delete previewVideo.value.dataset.streamUrl;
-    previewVideo.value.classList.remove('active');
+  } else {
+    previewImageReady.value = false;
+    if (image.hasAttribute('src')) image.removeAttribute('src');
+    delete image.dataset.streamUrl;
   }
-  if (videoStatus.streaming && hasVideoFrames.value) sampleCaption.value = '对当前视频选区逐列取样并异步计算 RGB 波形，每 0.2 秒更新。';
-  else if (videoStatus.connected) sampleCaption.value = 'EOS bridge 在线，等待相机输出实时视频帧。';
-  else sampleCaption.value = '当前未接入视频流。取样和自动对齐将在相机服务及实时画面可用后运行。';
 }
 
 async function performStreamAction(action, silent = false) {
@@ -334,16 +327,17 @@ async function performStreamAction(action, silent = false) {
     const body = await response.json().catch(() => ({}));
     if ([404, 405].includes(response.status)) {
       videoCapabilities[action === 'start' ? 'streamStart' : 'streamStop'] = false;
-      connectionText.value = `${action === 'start' ? '启动' : '停止'}实时画面的接口不存在`;
+      videoMessage.value = `${action === 'start' ? '启动' : '停止'}实时画面的接口不存在`;
       if (!silent) showToast('EOS bridge 未提供对应的实时画面接口');
       return false;
     }
     if (body.status) applyVideoStatus({ connected: true, ...body.status });
     if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+    videoMessage.value = '';
     videoCapabilities[action === 'start' ? 'streamStart' : 'streamStop'] = true;
     return true;
   } catch (error) {
-    connectionText.value = `实时画面${action === 'start' ? '启动' : '关闭'}失败 · ${error.message}`;
+    videoMessage.value = `实时画面${action === 'start' ? '启动' : '关闭'}失败 · ${error.message}`;
     if (!silent) showToast(`视频画面切换失败：${error.message}`);
     return false;
   } finally {
@@ -357,6 +351,7 @@ async function refreshVideoStatus({ autoStart = false } = {}) {
   try {
     const firstCheck = !previewInitialized.value;
     const body = await fetchVideoJson('/api/status', 1600);
+    if (!streamActionInFlight.value) videoMessage.value = '';
     applyVideoStatus({ connected: true, ...body });
     if (videoCapabilitiesFor !== videoSource.value.baseUrl) await inspectVideoCapabilities(body);
     if (firstCheck) {
@@ -366,14 +361,12 @@ async function refreshVideoStatus({ autoStart = false } = {}) {
     if ((autoStart || firstCheck) && videoCapabilities.streamStart && !streamWanted.value) {
       await performStreamAction('start', true);
     }
-    connectionText.value = videoStatus.streaming
-      ? hasVideoFrames.value ? 'MJPEG 画面已连接' : '实时取景已启动，等待相机视频帧'
-      : videoStatus.connected ? 'EOS bridge 已连接，实时画面已关闭' : 'EOS bridge 未连接';
   } catch (error) {
     applyVideoStatus({ connected: false, streaming: false, streamWanted: false });
+    videoCapabilitiesFor = '';
     videoCapabilities.streamStart = false;
     videoCapabilities.streamStop = false;
-    connectionText.value = `无法连接 EOS bridge · ${error.message}`;
+    videoMessage.value = `无法连接 EOS bridge · ${error.message}`;
     if (!previewInitialized.value) {
       previewInitialized.value = true;
       if (!previewTouched.value) previewOpen.value = false;
@@ -397,10 +390,10 @@ async function saveVideoSource() {
     videoAddress.value = result.videoSource.baseUrl;
     videoCapabilitiesFor = '';
     applyVideoStatus({ connected: false, streaming: false, streamWanted: false });
-    connectionText.value = '地址已保存，正在连接…';
+    videoMessage.value = '地址已保存，正在连接…';
     await refreshVideoStatus({ autoStart: true });
   } catch (error) {
-    connectionText.value = `保存失败 · ${error.message}`;
+    videoMessage.value = `保存失败 · ${error.message}`;
     showToast(`保存视频源失败：${error.message}`);
   }
 }
@@ -485,7 +478,7 @@ function toggleSelection() {
 function prepareSampleImage() {
   const image = previewVideo.value;
   const canvas = sampleCanvas.value;
-  if (!image || !canvas || !selectedRegion.value || !image.complete || image.naturalWidth < 1) return false;
+  if (!image || !canvas || !selectedRegion.value || !previewImageReady.value || image.naturalWidth < 1) return false;
   const frame = previewFrame.value.getBoundingClientRect();
   const source = sampleSelectionToImageRect(selectedRegion.value, frame, { width: image.naturalWidth, height: image.naturalHeight });
   if (!source) return false;
@@ -517,7 +510,7 @@ function captureSample() {
 }
 
 function updateSample(result) {
-  const fromVideo = sampleWasVideo && videoStatus.streaming && !!previewVideo.value?.complete && previewVideo.value.naturalWidth > 0;
+  const fromVideo = sampleWasVideo && monitorMode.value === 'live';
   const timestamp = performance.now();
   Object.assign(sample, { rgb: result.rgb, traces: result.traces, fromVideo, timestamp });
   sampleHistory.push({ ...result.rgb, fromVideo, timestamp });
@@ -733,8 +726,17 @@ async function runAutomaticAlignment() {
 }
 
 function onPreviewImageLoaded() {
-  previewVideo.value?.classList.add('active');
+  if (!videoStatus.streaming || !previewVideo.value?.naturalWidth) return;
+  previewImageReady.value = true;
+  videoMessage.value = '';
   nextTick(updateSamplingRectangle);
+}
+
+function onPreviewImageError() {
+  previewImageReady.value = false;
+  if (!videoStatus.streaming || !previewVideo.value?.dataset.streamUrl) return;
+  delete previewVideo.value.dataset.streamUrl;
+  videoMessage.value = 'MJPEG 连接中断，正在检查实时画面…';
 }
 
 onMounted(async () => {
@@ -815,7 +817,7 @@ onBeforeUnmount(() => {
           <summary class="panel-heading preview-summary">
             <div class="preview-heading-copy"><span class="kicker">02 / MONITOR</span><h2>实时画面与取样</h2></div>
             <span class="source-pill" :class="{ 'source-online': videoStatus.connected }"><i></i>{{ videoStatus.connected ? 'EOS ONLINE' : 'EOS OFFLINE' }}</span>
-            <span class="summary-state">{{ videoSummary }}</span><span class="summary-chevron" aria-hidden="true"></span>
+            <span class="summary-state">{{ monitor.note }}</span><span class="summary-chevron" aria-hidden="true"></span>
           </summary>
           <div class="preview-panel-content">
             <div class="preview-toolbar" aria-label="实时画面控制">
@@ -828,10 +830,10 @@ onBeforeUnmount(() => {
               <button type="button" @click="saveVideoSource">保存并连接</button><span>{{ connectionText }}</span>
             </div>
             <div ref="previewFrame" class="preview-frame" :class="{ selecting: selectionMode }" @pointerdown="beginRegionSelection" @pointermove="moveRegionSelection" @pointerup="finishRegionSelection" @pointercancel="finishRegionSelection">
-              <img ref="previewVideo" class="video-source" crossorigin="anonymous" alt="EOS 700D MJPEG 实时画面" @load="onPreviewImageLoaded" @error="connectionText = 'MJPEG 连接中断，正在检查实时画面…'">
-              <div class="frame-grid"></div><div class="preview-center"><div class="aperture"><span></span></div><p class="empty-title">{{ videoStatus.streaming ? (hasVideoFrames ? '实时画面已连接' : '等待相机视频帧') : (videoStatus.connected ? '实时画面已关闭' : 'EOS bridge 未连接') }}</p><p class="empty-caption">{{ videoStatus.connected ? 'EOS bridge 在线，画面到达后将在此显示' : '展开后可检查连接地址与服务状态' }}</p></div>
+              <img ref="previewVideo" class="video-source" :class="{ active: monitorMode === 'live' }" crossorigin="anonymous" alt="EOS 700D MJPEG 实时画面" @load="onPreviewImageLoaded" @error="onPreviewImageError">
+              <div class="frame-grid"></div><div class="preview-center"><div class="aperture"><span></span></div><p class="empty-title">{{ monitor.title }}</p><p class="empty-caption">{{ previewCaption }}</p></div>
               <div class="frame-corner corner-tl"></div><div class="frame-corner corner-tr"></div><div class="frame-corner corner-bl"></div><div class="frame-corner corner-br"></div>
-              <div class="frame-meta"><span>PREVIEW / 00</span><span>{{ videoStatus.streaming ? (hasVideoFrames ? 'VIDEO LIVE' : 'NO FRAME') : 'NO SIGNAL' }}</span></div><div class="sampling-rectangle" aria-hidden="true"></div>
+              <div class="frame-meta"><span>PREVIEW / 00</span><span>{{ monitor.signal }}</span></div><div class="sampling-rectangle" aria-hidden="true"></div>
             </div>
             <canvas ref="sampleCanvas" class="sample-source" aria-hidden="true"></canvas>
             <section class="sample-panel" aria-label="预览采样区域颜色">
