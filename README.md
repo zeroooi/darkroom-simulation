@@ -2,6 +2,8 @@
 
 暗房纯色照明验证工具，由 Android 显示端和电脑控制端组成。电脑控制端可作为桌面应用安装运行，Android APK 和各平台桌面安装包会在 GitHub Releases 自动生成。
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 ## 功能
 
 - Android 设备全屏显示均匀纯色，并在应用运行时保持屏幕常亮。
@@ -121,7 +123,7 @@ GitHub Actions 配置位于 `.github/workflows/`。
 git add .
 git commit -m "Release v1.0.1"
 git tag v1.0.1
-git push origin main --tags
+git push origin master --tags
 ```
 
 推送标签后，在 GitHub Actions 中等待 `Build and publish release` 工作流完成。最终用户可直接在 Releases 下载电脑端和 Android 安装包，不需要获取或运行源代码。APK 使用 debug 签名，适合测试和侧载分发；如需 Play 商店或正式签名发布，需另外配置 Android release keystore 和 GitHub Actions Secrets。
@@ -134,6 +136,4 @@ git push origin main --tags
 
 ## 许可证
 
-本项目采用 [MIT + No Claude License（MITNC-1.0）](LICENSE)。它为 Anthropic, PBC 及许可证定义的关联方保留权利，其余许可条款采用 MIT 风格。
-
-MITNC-1.0 是自定义的源代码可见许可。OSI 开源定义第 5 条要求不得按组织身份限制使用，因此该许可证不在 OSI 批准的开源许可证列表中。Android 和桌面应用中的第三方依赖仍按各自原有许可证授权。
+本项目自有代码采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)。第三方组件继续使用各自上游许可证，具体以对应依赖包附带的许可证和项目声明为准。
